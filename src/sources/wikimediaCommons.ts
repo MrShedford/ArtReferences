@@ -10,6 +10,9 @@ import { PAGE_SIZE, type MuseumSource } from './types'
 // the Met or Rijksmuseum adapters.
 const NS_FILE = 6
 
+/** One of the widths Wikimedia keeps ready-made; others are rounded or refused. */
+const THUMB_WIDTH = 500
+
 interface CommonsSearchResult {
   title: string
 }
@@ -23,7 +26,12 @@ interface CommonsExtMetadataField {
 }
 
 interface CommonsImageInfo {
+  /** The original upload, which can be a 90 MB scan. */
   url?: string
+  /** At THUMB_WIDTH, or the original if that's smaller. */
+  thumburl?: string
+  /** The same image for a 2x screen: 1280px wide for a 500px thumbnail. */
+  responsiveUrls?: { '2'?: string }
   width?: number
   height?: number
   descriptionurl?: string
@@ -70,6 +78,7 @@ async function resolve(titles: string[], signal: AbortSignal): Promise<Map<strin
     titles: titles.join('|'),
     prop: 'imageinfo',
     iiprop: 'url|extmetadata|size',
+    iiurlwidth: String(THUMB_WIDTH),
     format: 'json',
     origin: '*',
   })
@@ -122,8 +131,8 @@ export const wikimediaCommonsSource: MuseumSource = {
         title: displayTitle,
         artist: rawArtist ? stripHtml(rawArtist) : undefined,
         date: rawDate ? stripHtml(rawDate) : undefined,
-        thumbUrl: info.url,
-        fullUrl: info.url,
+        thumbUrl: info.thumburl ?? info.url,
+        fullUrl: info.responsiveUrls?.['2'] ?? info.thumburl ?? info.url,
         width: info.width,
         height: info.height,
         objectUrl: info.descriptionurl,

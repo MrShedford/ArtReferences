@@ -62,8 +62,8 @@
   object-fit: contain;
 }
 
-// Sharp by default. For Wikimedia — and for any record where the adapter fell
-// back, so thumbUrl and fullUrl are the same string — this element *is* the
+// Sharp by default. For any record where the adapter fell back,
+// so thumbUrl and fullUrl are the same string — this element *is* the
 // artwork, not a stand-in, and there is no second layer coming to replace it.
 // Blurring it unconditionally is what left those dialogs permanently soft.
 //

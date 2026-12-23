@@ -51,6 +51,22 @@ interface SmithsonianSearchResponse {
   response: { rows: SmithsonianRow[] }
 }
 
+const THUMB_SIZE = 500
+/** Sharper than any screen shows it, without the wait for a 6000px scan. */
+const FULL_SIZE = 1600
+
+/**
+ * media.content is the original scan, often 4000px and several MB. Their image
+ * server resizes on request, to fit a box `max` pixels on each side. Undefined
+ * for images hosted anywhere else, which can't be resized this way.
+ */
+function resized(url: string, max: number): string | undefined {
+  if (!url.startsWith('https://ids.si.edu/ids/deliveryService?')) return undefined
+  const sized = new URL(url)
+  sized.searchParams.set('max', String(max))
+  return sized.href
+}
+
 export const smithsonianSource: MuseumSource = {
   id: 'smithsonian',
   label: 'Smithsonian Institution',
@@ -96,8 +112,8 @@ export const smithsonianSource: MuseumSource = {
           date: freetext?.date?.[0]?.content ?? row.content.indexedStructured?.date?.[0],
           medium: freetext?.physicalDescription?.[0]?.content,
           department: row.content.indexedStructured?.object_type?.[0],
-          thumbUrl: media.content,
-          fullUrl: highRes ?? media.content,
+          thumbUrl: resized(media.content, THUMB_SIZE) ?? media.content,
+          fullUrl: resized(media.content, FULL_SIZE) ?? highRes ?? media.content,
           creditLine: freetext?.creditLine?.[0]?.content,
           objectUrl: row.content.descriptiveNonRepeating?.record_link,
         }

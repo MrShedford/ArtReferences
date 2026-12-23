@@ -20,18 +20,18 @@ export function Lightbox({ artwork, onClose }: LightboxProps) {
   const { colors, selected, mat, ink, select } = usePalette(artwork.uid)
 
   // The wall's thumbnail is a guaranteed cache hit — the user was just looking
-  // at it — but fullUrl is a *different* URL for 9 of 10 sources, so it always
+  // at it — but fullUrl is almost always a *different* URL, so it
   // starts cold. Show the thumb straight away against a box whose shape is
   // already known, and cross-fade once the real image arrives.
   const ratio = getAspectRatio(artwork)
-  // Nothing better to load: Wikimedia, plus any record whose adapter fell back
-  // to the thumb. One layer, and it carries the real alt text.
+  // Nothing better to load: a record whose adapter fell back to the thumb, or
+  // whose original is no bigger. One layer, and it carries the real alt text.
   const fullSrc = artwork.fullUrl && artwork.fullUrl !== artwork.thumbUrl ? artwork.fullUrl : null
   const [fullStatus, setFullStatus] = useState<'pending' | 'loaded' | 'failed'>('pending')
 
   // Blur the thumb only while a bigger image is genuinely on its way. If there
   // is none, or the fetch failed, the thumb is the artwork and must be sharp —
-  // an unconditional blur here left Wikimedia (and every adapter fallback)
+  // an unconditional blur here left those
   // permanently out of focus.
   const showingPlaceholder = fullSrc !== null && fullStatus === 'pending'
   const thumbIsPrimary = fullSrc === null || fullStatus === 'failed'
