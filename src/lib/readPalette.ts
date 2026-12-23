@@ -11,12 +11,12 @@ import { pLimit } from './pLimit'
  */
 
 /**
- * Hosts whose pixels a browser can't rely on reading, which api/thumb.ts will
- * relay instead. Must match ALLOWED_HOSTS there.
+ * Hosts whose pixels a browser can't read, which api/thumb.ts will relay
+ * instead. Each must also be in ALLOWED_HOSTS there.
  *
- * Cleveland sends no CORS headers at all. The Met is subtler: a one-off request
- * gets them, but from the live site every image was refused — so don't take a
- * passing header check as a reason to remove it.
+ * Cleveland sends no CORS headers. The Met redirects every image to a second
+ * host that does, but a browser needs them on the redirect too. Tools that
+ * follow redirects quietly report the Met as fine.
  */
 const PROXIED_HOSTS: ReadonlySet<string> = new Set([
   'openaccess-cdn.clevelandart.org',

@@ -1,21 +1,24 @@
 /**
  * Relays a museum thumbnail from our own origin so the browser can read its
  * pixels. The wall samples each artwork's colours on a canvas, and a canvas
- * can't be read back unless the image came with CORS headers — which
- * Cleveland's image server doesn't send, and the Met's doesn't reliably. The visible image still loads straight
- * from the museum; only the colour sampling comes through here.
+ * can't be read back unless every response on the way to the image carried CORS
+ * headers — which Cleveland's doesn't, and nor does the Met's redirect. The
+ * visible image still loads straight from the museum; only the colour sampling
+ * comes through here.
  *
  * Self-contained by design; see the note at the top of api/museum.ts.
  */
 
 /**
  * Exact hosts, never a suffix match: this fetches a caller-supplied URL, so the
- * list is the only thing stopping it being an open proxy. Must match
- * PROXIED_HOSTS in src/lib/readPalette.ts.
+ * list is the only thing stopping it being an open proxy. Covers everything in
+ * PROXIED_HOSTS in src/lib/readPalette.ts, plus wherever those redirect to.
  */
 const ALLOWED_HOSTS: ReadonlySet<string> = new Set([
   'openaccess-cdn.clevelandart.org',
   'images.metmuseum.org',
+  // Where images.metmuseum.org redirects.
+  'images2.metmuseum.org',
 ])
 
 /** Raster only. An SVG served from our origin could carry script. */
@@ -23,6 +26,7 @@ const ALLOWED_TYPES: ReadonlySet<string> = new Set(['image/jpeg', 'image/png', '
 
 const MAX_BYTES = 4_000_000
 const UPSTREAM_TIMEOUT_MS = 10_000
+const MAX_REDIRECTS = 2
 
 function fail(message: string, status: number): Response {
   return new Response(JSON.stringify({ error: message }), {
@@ -34,6 +38,31 @@ function fail(message: string, status: number): Response {
   })
 }
 
+/** `host` rather than `hostname`, so a non-default port is refused too. */
+function isAllowed(url: URL): boolean {
+  return url.protocol === 'https:' && ALLOWED_HOSTS.has(url.host)
+}
+
+/**
+ * Follows redirects by hand so each hop is held to the allowlist. Left to
+ * fetch, one redirect would be enough to walk this function off the list.
+ */
+async function fetchAllowed(url: URL): Promise<Response> {
+  const signal = AbortSignal.timeout(UPSTREAM_TIMEOUT_MS)
+  let target = url
+  for (let hop = 0; hop <= MAX_REDIRECTS; hop++) {
+    if (!isAllowed(target)) throw new Error('Redirected off the allowlist')
+    const response = await fetch(`https://${target.host}${target.pathname}${target.search}`, {
+      redirect: 'manual',
+      signal,
+    })
+    const location = response.headers.get('Location')
+    if (response.status < 300 || response.status >= 400 || location === null) return response
+    target = new URL(location, target)
+  }
+  throw new Error('Too many redirects')
+}
+
 export async function GET(request: Request): Promise<Response> {
   const raw = new URL(request.url).searchParams.get('url')
 
@@ -43,18 +72,11 @@ export async function GET(request: Request): Promise<Response> {
   } catch {
     return fail('Missing or malformed url', 400)
   }
-  // `host` rather than `hostname`, so a non-default port is refused too.
-  if (target.protocol !== 'https:' || !ALLOWED_HOSTS.has(target.host)) {
-    return fail('That host is not relayed', 400)
-  }
+  if (!isAllowed(target)) return fail('That host is not relayed', 400)
 
   let upstream: Response
   try {
-    upstream = await fetch(`https://${target.host}${target.pathname}${target.search}`, {
-      // Following a redirect would leave the allowlist behind.
-      redirect: 'error',
-      signal: AbortSignal.timeout(UPSTREAM_TIMEOUT_MS),
-    })
+    upstream = await fetchAllowed(target)
   } catch {
     return fail('Image request failed', 502)
   }
