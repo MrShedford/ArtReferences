@@ -2,7 +2,7 @@
  * Relays a museum thumbnail from our own origin so the browser can read its
  * pixels. The wall samples each artwork's colours on a canvas, and a canvas
  * can't be read back unless the image came with CORS headers — which
- * Cleveland's image server doesn't send. The visible image still loads straight
+ * Cleveland's image server doesn't send, and the Met's doesn't reliably. The visible image still loads straight
  * from the museum; only the colour sampling comes through here.
  *
  * Self-contained by design; see the note at the top of api/museum.ts.
@@ -13,7 +13,10 @@
  * list is the only thing stopping it being an open proxy. Must match
  * PROXIED_HOSTS in src/lib/readPalette.ts.
  */
-const ALLOWED_HOSTS: ReadonlySet<string> = new Set(['openaccess-cdn.clevelandart.org'])
+const ALLOWED_HOSTS: ReadonlySet<string> = new Set([
+  'openaccess-cdn.clevelandart.org',
+  'images.metmuseum.org',
+])
 
 /** Raster only. An SVG served from our origin could carry script. */
 const ALLOWED_TYPES: ReadonlySet<string> = new Set(['image/jpeg', 'image/png', 'image/webp'])

@@ -298,8 +298,8 @@ resolve. The ten source ids are duplicated there for the same reason
   each card's colours. The wall's `<img>` is requested with CORS and sampled on
   a 40px canvas once it loads, so there's no second download. A server that
   refuses CORS fails the request outright, so the card retries without it and
-  sits on neutral grey with no swatches. Cleveland is a known refuser, and its
-  thumbnails are sampled through `api/thumb.ts` instead. To relay another
+  sits on neutral grey with no swatches. Cleveland and the Met are known
+  refusers, and their thumbnails are sampled through `api/thumb.ts` instead. To relay another
   museum, add its image host to `PROXIED_HOSTS` in `readPalette.ts` **and**
   `ALLOWED_HOSTS` in `api/thumb.ts` — exact hosts only, since that function
   fetches a URL the browser hands it.
