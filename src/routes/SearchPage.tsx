@@ -95,7 +95,7 @@ export function SearchPage() {
   const {
     artworks,
     isLoading,
-    isFetchingNextPage,
+    isLoadingMore,
     hasNextPage,
     fetchNextPage,
   } = useArtworkSearch(q, enabledSourceIds, configuredSourceIds, isConfigPending, type)
@@ -124,8 +124,8 @@ export function SearchPage() {
   )
 
   const canLoadMore = useMemo(
-    () => Boolean(hasNextPage) && !isFetchingNextPage,
-    [hasNextPage, isFetchingNextPage],
+    () => Boolean(hasNextPage) && !isLoadingMore,
+    [hasNextPage, isLoadingMore],
   )
 
   // Stable identity: an inline arrow here made the sentinel's
@@ -178,7 +178,7 @@ export function SearchPage() {
           onLoadMore={handleLoadMore}
           canLoadMore={canLoadMore}
         />
-        {isFetchingNextPage && <p className={styles.loading}>Loading more…</p>}
+        {isLoadingMore && <p className={styles.loading}>Loading more…</p>}
       </main>
 
       {selectedArtwork && (

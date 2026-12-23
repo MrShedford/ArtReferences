@@ -1,10 +1,12 @@
 import { useInfiniteQuery } from '@tanstack/react-query'
+import type { InfiniteData } from '@tanstack/react-query'
 import { useMemo } from 'react'
 import type { Artwork, SourceId } from '../types/artwork'
 import type { MuseumSource } from '../sources'
 import { allSources, isSourceAvailable } from '../sources'
 import type { ArtTypeId } from '../lib/artTypes'
 import { createSeededRng, seededIndex, shuffleWithRng } from '../lib/random'
+import { keepOrder, streamWallPage } from '../lib/streamWallPage'
 import { useBrowseSeed } from './useBrowseSeed'
 import { getBrowseSubject, getBrowseTerm } from '../lib/browseTerms'
 
@@ -17,27 +19,8 @@ export interface SourceStatus {
 interface ArtworkPage {
   artworks: Artwork[]
   statuses: Partial<Record<SourceId, SourceStatus>>
-}
-
-/**
- * Round-robin merge so the wall shows a mix of museums as soon as results
- * land, rather than 24 Met pieces before a single AIC one.
- */
-function interleave(bySource: Artwork[][]): Artwork[] {
-  const merged: Artwork[] = []
-  let i = 0
-  let more = true
-  while (more) {
-    more = false
-    for (const arr of bySource) {
-      if (i < arr.length) {
-        merged.push(arr[i])
-        more = true
-      }
-    }
-    i++
-  }
-  return merged
+  /** False while some museums on this page are still being waited for. */
+  complete: boolean
 }
 
 /**
@@ -71,8 +54,9 @@ async function fetchSourcePage(
 }
 
 /**
- * Fans a query out to every enabled + available museum source in parallel,
- * via Promise.allSettled so one slow or broken museum can't block the rest.
+ * Fans a query out to every enabled + available museum source in parallel and
+ * puts each one's results up as they arrive (see streamWallPage), so one slow or
+ * broken museum can't hold up the rest.
  * Backed by React Query's infinite query for caching, retry, and dedup of
  * in-flight requests across re-renders.
  *
@@ -126,11 +110,13 @@ export function useArtworkSearch(
       type ?? '',
     ],
     initialPageParam: 0,
-    queryFn: async ({ pageParam, signal }) => {
+    queryFn: async ({ pageParam, signal, client, queryKey }) => {
       const page = pageParam as number
-      const results = await Promise.allSettled(
-        orderedSources.map((source) =>
-          fetchSourcePage(
+      const statuses: Partial<Record<SourceId, SourceStatus>> = {}
+
+      const searches = orderedSources.map(async (source) => {
+        try {
+          const found = await fetchSourcePage(
             source,
             // With a type filter on, browse draws from the subject-only pool:
             // the default pool contains medium words like 'sculpture', which
@@ -144,29 +130,56 @@ export function useArtworkSearch(
             isBrowse ? seededIndex(`page:${source.id}`, browseSeed, MAX_BROWSE_PAGE_OFFSET) : 0,
             signal,
             type,
-          ),
-        ),
-      )
-
-      const statuses: Partial<Record<SourceId, SourceStatus>> = {}
-      const bySource: Artwork[][] = []
-
-      results.forEach((result, idx) => {
-        const source = orderedSources[idx]
-        if (result.status === 'fulfilled') {
-          statuses[source.id] = { status: 'success', count: result.value.length }
-          bySource.push(result.value)
-        } else {
-          const message =
-            result.reason instanceof Error ? result.reason.message : String(result.reason)
+          )
+          statuses[source.id] = { status: 'success', count: found.length }
+          return found
+        } catch (err) {
+          const message = err instanceof Error ? err.message : String(err)
           statuses[source.id] = { status: 'error', count: 0, error: message }
-          bySource.push([])
+          return []
         }
       })
 
-      return { artworks: interleave(bySource), statuses }
+      const before = client.getQueryState<InfiniteData<ArtworkPage, number>>(queryKey)
+      const shown = before?.data?.pages[page]
+
+      // Leaving mid-page cancels the fetch, and React Query would then keep the
+      // half-filled page as though it had finished: coming back would show a
+      // short wall that never loads any more. Put things back as they were.
+      const discard = () => {
+        client
+          .getQueryCache()
+          .find<InfiniteData<ArtworkPage, number>>({ queryKey, exact: true })
+          ?.setState({ ...before, fetchStatus: 'idle' })
+      }
+      signal.addEventListener('abort', discard)
+
+      const artworks = await streamWallPage(searches, {
+        signal,
+        onProgress: (soFar) => {
+          // A background refresh already has a full page up; swapping it for
+          // the first few arrivals would make the wall collapse and regrow.
+          if (shown) return
+          client.setQueryData<InfiniteData<ArtworkPage, number>>(queryKey, {
+            pages: [
+              ...(before?.data?.pages ?? []),
+              { artworks: soFar, statuses: { ...statuses }, complete: false },
+            ],
+            pageParams: [...(before?.data?.pageParams ?? []), page],
+          })
+        },
+      })
+      signal.removeEventListener('abort', discard)
+
+      return {
+        artworks: shown ? keepOrder(artworks, shown.artworks) : artworks,
+        statuses,
+        complete: true,
+      }
     },
     getNextPageParam: (lastPage, allPages) => {
+      // Asking for another page now would cancel the one still arriving.
+      if (!lastPage.complete) return undefined
       // Sources don't expose a uniform "hasMore"/total we can trust across
       // seven very different APIs — stop once a fetched page comes back
       // completely empty rather than tracking per-source totals.
@@ -218,7 +231,10 @@ export function useArtworkSearch(
     // disabled until /api/config settles — so without the second half the page
     // reads as "finished, found nothing" and flashes the no-results message.
     isLoading: infiniteQuery.isLoading || isConfigPending,
-    isFetchingNextPage: infiniteQuery.isFetchingNextPage,
+    /** More is on its way below what's showing: a later page, or the slower
+     *  museums on this one. */
+    isLoadingMore:
+      infiniteQuery.isFetchingNextPage || infiniteQuery.data?.pages.at(-1)?.complete === false,
     hasNextPage: infiniteQuery.hasNextPage,
     fetchNextPage: infiniteQuery.fetchNextPage,
     isError: infiniteQuery.isError,

@@ -276,9 +276,11 @@ resolve. The ten source ids are duplicated there for the same reason
   sources this deployment can serve. The client can't check for itself, since
   the keys never reach it; a failed request degrades to "none configured".
 - `src/hooks/useArtworkSearch.ts` — fans a query out to every enabled +
-  available source via `Promise.allSettled` (so one broken museum can't
-  block the rest), interleaves results round-robin, and paginates via
-  React Query's `useInfiniteQuery`.
+  available source and paginates via React Query's `useInfiniteQuery`.
+- `src/lib/streamWallPage.ts` — builds each page as museums answer rather than
+  waiting for the slowest. The first few pieces from each go up round-robin so
+  the wall opens on a mix; later arrivals are only ever appended, so nothing
+  already on screen moves.
 - `src/components/MasonryWall` — fixed columns filled by
   `src/lib/distributeIntoColumns.ts`, which assigns each artwork to the
   shortest column using a height *estimated* from its aspect ratio. Nothing is
