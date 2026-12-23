@@ -4,7 +4,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { RouterProvider } from '@tanstack/react-router'
 import { Analytics } from '@vercel/analytics/react'
 import type { BeforeSendEvent } from '@vercel/analytics/react'
-import '@fontsource-variable/gabarito'
+import '@fontsource-variable/open-sans'
 import './styles/main.scss'
 import { router } from './router'
 
