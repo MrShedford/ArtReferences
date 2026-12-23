@@ -199,10 +199,12 @@ export function useArtworkSearch(
     const merged: Artwork[] = []
     for (const page of infiniteQuery.data?.pages ?? []) {
       for (const artwork of page.artworks) {
-        if (!seen.has(artwork.uid)) {
-          seen.add(artwork.uid)
-          merged.push(artwork)
-        }
+        // The image as well as the record: museums do catalogue one photograph
+        // under several items, and on the wall that's just a repeat.
+        if (seen.has(artwork.uid) || seen.has(artwork.thumbUrl)) continue
+        seen.add(artwork.uid)
+        seen.add(artwork.thumbUrl)
+        merged.push(artwork)
       }
     }
     return merged
