@@ -11,7 +11,7 @@ parallel and results interleave into one masonry wall.
 | [Art Institute of Chicago](https://api.artic.edu/docs/) | No | Richest response — image, dimensions, blur placeholder, alt text in one request. Default browse source. |
 | [Cleveland Museum of Art](https://openaccess-api.clevelandart.org/) | No | Full metadata + image variants in one request. |
 | [Victoria and Albert Museum](https://developers.vam.ac.uk/) | No | Full metadata + IIIF images in one request. |
-| [The Met](https://metmuseum.github.io/) | No | Search returns IDs only; each result needs a follow-up detail fetch. |
+| [The Met](https://metmuseum.github.io/) | No | Search returns IDs only; each result needs a follow-up detail fetch. Search is on v1.1 (v1 search was retired 2026-10-01); object records are still v1. |
 | [Rijksmuseum](https://data.rijksmuseum.nl/docs/) | No | Their legacy keyless API was shut down 2026-01-05 (410 Gone). The current replacement is Linked Art / CIDOC-CRM JSON-LD with no free-text search (only `creator`/`title`) and a 3-hop chain to resolve an actual image URL. By far the slowest source — kept to a small page size and capped concurrency. |
 | [Smithsonian Institution](https://api.data.gov/signup/) | **Yes**, free & instant | Sign up at api.data.gov (registers you for their whole platform). |
 | [Harvard Art Museums](https://github.com/harvardartmuseums/api-docs) | **Yes**, manual approval | Requested via a Google Form, not instant. Terms restrict use to non-commercial purposes, cap you at 2500 requests/day, and forbid caching results beyond two weeks. |

@@ -5,7 +5,9 @@ import { getTypeFilter } from '../lib/artTypes'
 import { PAGE_SIZE, type MuseumSource } from './types'
 
 interface MetSearchResponse {
+  /** Matches across every page, not just this one. */
   total: number
+  /** null, not [], when the page is past the last result. */
   objectIDs: number[] | null
 }
 
@@ -30,20 +32,22 @@ export const metSource: MuseumSource = {
   label: 'The Metropolitan Museum of Art',
 
   async search(query, page, signal, type) {
-    // The Met's search endpoint only returns a (potentially huge) list of IDs.
-    // Free-text browsing with an empty query works too, since q= still requires
-    // a term server-side, so fall back to a broad one.
+    // The Met's search endpoint only returns IDs; the records come one by one
+    // below. This is v1.1: v1 returned every match at once and was retired on
+    // 2026-10-01. Only search moved — /v1/objects is still current.
+    //
+    // An empty query falls back to a broad term so browsing has something to show.
     const params = new URLSearchParams({
       q: query || 'art',
       hasImages: 'true',
+      offset: String(page * PAGE_SIZE),
+      limit: String(PAGE_SIZE),
     })
     const medium = type && getTypeFilter('met', type)
     if (medium) params.set('medium', medium)
-    const url = `https://collectionapi.metmuseum.org/public/collection/v1/search?${params}`
+    const url = `https://collectionapi.metmuseum.org/public/collection/v1.1/search?${params}`
     const searchJson = await fetchJson<MetSearchResponse>('met', url, {}, signal)
-    const ids = searchJson.objectIDs ?? []
-
-    const pageIds = ids.slice(page * PAGE_SIZE, page * PAGE_SIZE + PAGE_SIZE)
+    const pageIds = searchJson.objectIDs ?? []
     if (pageIds.length === 0) return []
 
     const objects = await Promise.allSettled(
