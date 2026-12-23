@@ -2,7 +2,6 @@ import { useCallback, useState } from 'react'
 import { useSession } from '../../hooks/useSession'
 import { useDismissable } from '../../hooks/useDismissable'
 import { GoogleSignInButton } from '../GoogleSignInButton/GoogleSignInButton'
-import { SignInIcon } from '../icons/Icons'
 import styles from './AccountMenu.module.scss'
 
 /**
@@ -11,8 +10,8 @@ import styles from './AccountMenu.module.scss'
  * avatar, your name and Sign out all live now.
  *
  * It's a popover rather than a link because Google's button is a fixed-size
- * iframe that can't be squeezed into a 4rem rail; a rail-width person outline
- * opens it. Rendering it inline was the alternative, and it doesn't fit.
+ * iframe that can't be styled, and it doesn't fit beside the filters on a
+ * phone.
  */
 export function AccountMenu() {
   const { isPending } = useSession()
@@ -33,19 +32,12 @@ export function AccountMenu() {
     <div className={styles.container} ref={containerRef}>
       <button
         type="button"
-        className={styles.navItem}
+        className={styles.trigger}
         onClick={() => setOpen((wasOpen) => !wasOpen)}
         aria-haspopup="dialog"
         aria-expanded={open}
-        // The caption below is decorative — this is what names the control.
-        aria-label="Sign in"
       >
-        <SignInIcon />
-        {/* A caption on the tab bar and a tooltip on the rail, same as the nav
-            links either side of it. */}
-        <span className={styles.navLabel} aria-hidden="true">
-          Sign in
-        </span>
+        Sign in
       </button>
 
       {/* Not role="menu": the only thing in here is Google's iframe button, and

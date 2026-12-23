@@ -1,7 +1,7 @@
-# Museum References
+# Art References
 
 A Pinterest-style wall of open-access artwork aggregated live from major
-museum APIs around the world. Search fans out to every enabled museum in
+museum APIs around the world, with each piece laid on a colour sampled from it. Search fans out to every enabled museum in
 parallel and results interleave into one masonry wall.
 
 ## Sources
@@ -85,7 +85,7 @@ $env:Path = 'C:\nvm4w\nodejs;C:\Program Files\Git\cmd;' + $env:Path
 
 ## Deployment
 
-A static Vite build plus two small serverless functions in `api/` — the
+A static Vite build plus a few small serverless functions in `api/` — the
 seven keyless museums are still called straight from the browser, and only
 the three key-gated ones go through the proxy.
 
@@ -294,6 +294,15 @@ resolve. The ten source ids are duplicated there for the same reason
   exact for the 4 sources that report dimensions, else a 3:4 placeholder that
   snaps to the real ratio on load. Resolved ratios are cached by uid so the
   snap doesn't replay when cards remount (column count change, filter toggle).
+- `src/lib/extractPalette.ts` / `readPalette.ts` / `src/hooks/usePalette.ts` —
+  each card's colours. The wall's `<img>` is requested with CORS and sampled on
+  a 40px canvas once it loads, so there's no second download. A server that
+  refuses CORS fails the request outright, so the card retries without it and
+  sits on neutral grey with no swatches. Cleveland is a known refuser, and its
+  thumbnails are sampled through `api/thumb.ts` instead. To relay another
+  museum, add its image host to `PROXIED_HOSTS` in `readPalette.ts` **and**
+  `ALLOWED_HOSTS` in `api/thumb.ts` — exact hosts only, since that function
+  fetches a URL the browser hands it.
 - `src/lib/fetchJson.ts` / `pLimit.ts` — a timeout-wrapped fetch tagged with
   the failing source's id, and a small concurrency limiter used by the
   Met and Rijksmuseum adapters' N+1 detail fetches.

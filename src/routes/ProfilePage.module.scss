@@ -4,9 +4,8 @@
 // .loading / .spinner / .loadingLabel, same as the wall's — see the mixin.
 @include m.loading-spinner;
 
-// Left-aligned, not a centred card: this sits directly under the nav rail like
-// every other page's content, and /lists' header — where these fields used to
-// live — hung off the same left edge. DisplayNameField aligns its own name,
+// Left-aligned, not a centred card: this hangs off the same left edge as the
+// name in the header and as /lists. DisplayNameField aligns its own name,
 // edit button and hint to the start, so everything lines up on that edge.
 .page {
   display: flex;
@@ -36,15 +35,14 @@
 .avatarFallback {
   display: grid;
   place-items: center;
-  background: v.$color-bg-elevated;
-  color: v.$color-accent;
+  background: v.$color-accent;
+  color: v.$color-on-accent;
   font-weight: 600;
   font-size: 2rem;
 }
 
 .email {
   margin: 0;
-  font-size: 0.8rem;
   color: v.$color-text-muted;
 }
 
@@ -52,17 +50,17 @@
 // for anything that isn't the primary action on the page.
 .signOut {
   font-family: inherit;
-  font-size: 0.85rem;
-  padding: v.$space-xs v.$space-md;
-  border-radius: v.$radius-sm;
+  font-size: 1rem;
+  height: 2.75rem;
+  padding: 0 v.$space-md;
   background: none;
-  border: 1px solid v.$color-border;
-  color: v.$color-text-muted;
+  border: 1px solid v.$color-text-muted;
+  color: v.$color-text;
   cursor: pointer;
   @include m.focus-ring;
 
   &:hover:not(:disabled) {
-    color: v.$color-text;
+    background: v.$color-hover;
   }
 
   &:disabled {

@@ -4,10 +4,13 @@ import { useSession } from '../../hooks/useSession'
 import { useCreateList, useLists } from '../../hooks/useLists'
 import { useSavedMap, useToggleSave } from '../../hooks/useSaveMutations'
 import { useDismissable } from '../../hooks/useDismissable'
+import { BookmarkIcon, ChevronDownIcon } from '../icons/Icons'
 import styles from './SaveButton.module.scss'
 
 interface SaveButtonProps {
   artwork: Artwork
+  /** Spell out "Save" beside the icon. For the Lightbox, which has the room. */
+  labelled?: boolean
 }
 
 /**
@@ -16,7 +19,7 @@ interface SaveButtonProps {
  * Renders nothing when signed out, so the wall stays exactly as it was for
  * anonymous visitors.
  */
-export function SaveButton({ artwork }: SaveButtonProps) {
+export function SaveButton({ artwork, labelled = false }: SaveButtonProps) {
   const { isSignedIn } = useSession()
   const { lists, defaultListId } = useLists()
   const savedMap = useSavedMap()
@@ -80,7 +83,7 @@ export function SaveButton({ artwork }: SaveButtonProps) {
 
   return (
     <div className={styles.container} ref={containerRef} data-open={open}>
-      <div className={styles.group} ref={triggerRef}>
+      <div className={styles.group} data-labelled={labelled} ref={triggerRef}>
         <button
           type="button"
           className={styles.save}
@@ -90,15 +93,8 @@ export function SaveButton({ artwork }: SaveButtonProps) {
           aria-label={isSaved ? `Saved — remove ${artwork.title}` : `Save ${artwork.title}`}
           title={isSaved ? 'Saved' : 'Save'}
         >
-          <svg viewBox="0 0 24 24" aria-hidden="true" className={styles.icon}>
-            <path
-              d="M6 3h12a1 1 0 0 1 1 1v17l-7-4-7 4V4a1 1 0 0 1 1-1Z"
-              fill={isSaved ? 'currentColor' : 'none'}
-              stroke="currentColor"
-              strokeWidth="2"
-              strokeLinejoin="round"
-            />
-          </svg>
+          <BookmarkIcon className={styles.icon} filled={isSaved} />
+          {labelled && (isSaved ? 'Saved' : 'Save')}
         </button>
 
         <button
@@ -109,9 +105,7 @@ export function SaveButton({ artwork }: SaveButtonProps) {
           aria-expanded={open}
           aria-label={`Save ${artwork.title} to a specific list`}
         >
-          <svg viewBox="0 0 24 24" aria-hidden="true" className={styles.icon}>
-            <path d="m6 9 6 6 6-6" fill="none" stroke="currentColor" strokeWidth="2" />
-          </svg>
+          <ChevronDownIcon className={styles.icon} />
         </button>
       </div>
 
@@ -161,7 +155,7 @@ export function SaveButton({ artwork }: SaveButtonProps) {
                 }}
               />
               <button type="submit" className={styles.createSubmit} disabled={createList.isPending}>
-                {createList.isPending ? '...' : 'Add'}
+                {createList.isPending ? '…' : 'Add'}
               </button>
             </form>
           ) : (
@@ -174,7 +168,7 @@ export function SaveButton({ artwork }: SaveButtonProps) {
               <span className={styles.check} aria-hidden="true">
                 +
               </span>
-              <span className={styles.itemName}>New list...</span>
+              <span className={styles.itemName}>New list…</span>
             </button>
           )}
         </div>

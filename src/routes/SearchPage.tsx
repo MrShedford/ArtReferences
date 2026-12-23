@@ -6,6 +6,7 @@ import { useArtworkSearch } from '../hooks/useArtworkSearch'
 import { useConfiguredSources } from '../hooks/useConfiguredSources'
 import { useDebouncedValue } from '../hooks/useDebouncedValue'
 import { setLastBrowseSearch } from '../hooks/useLastBrowseSearch'
+import { AppNav } from '../components/AppNav/AppNav'
 import { SearchBar } from '../components/SearchBar/SearchBar'
 import { SourceFilter } from '../components/SourceFilter/SourceFilter'
 import { TypeFilter } from '../components/TypeFilter/TypeFilter'
@@ -136,10 +137,7 @@ export function SearchPage() {
 
   return (
     <>
-      <header className={styles.header}>
-        {/* Hidden rather than deleted: the nav is icons now, so this is the
-            only thing naming the page for a screen reader. */}
-        <h1 className={styles.srOnly}>Art References</h1>
+      <AppNav>
         <SearchBar value={draft} onChange={setDraft} />
         <div className={styles.filters}>
           <SourceFilter
@@ -156,9 +154,11 @@ export function SearchPage() {
             onOpenChange={(next) => setOpenFilter(next ? 'type' : null)}
           />
         </div>
-      </header>
+      </AppNav>
 
       <main>
+        {/* The visible name is a link in the header, not a heading. */}
+        <h1 className={styles.srOnly}>Art References</h1>
         {isLoading && (
           <div className={styles.loading} role="status" aria-live="polite">
             <span className={styles.spinner} aria-hidden="true" />
@@ -178,7 +178,7 @@ export function SearchPage() {
           onLoadMore={handleLoadMore}
           canLoadMore={canLoadMore}
         />
-        {isFetchingNextPage && <p className={styles.loading}>Loading more...</p>}
+        {isFetchingNextPage && <p className={styles.loading}>Loading more…</p>}
       </main>
 
       {selectedArtwork && (

@@ -1,0 +1,54 @@
+.swatch {
+  min-width: 0;
+  padding: 0;
+  border: none;
+  font-size: 0.9rem;
+  font-weight: 500;
+  overflow: hidden;
+  cursor: pointer;
+
+  &:focus-visible {
+    outline: 3px solid currentColor;
+    outline-offset: -4px;
+  }
+}
+
+// Reserves its height before the colours arrive, so the wall doesn't shift when
+// they do.
+.strip {
+  display: flex;
+  height: 2.5rem;
+
+  .swatch {
+    flex: 1 1 0;
+  }
+
+  .label {
+    display: none;
+  }
+
+  // Only once the card is wide enough to give the label room without squeezing
+  // the other swatches below a usable width.
+  @container card (min-width: 15rem) {
+    .swatch[aria-pressed='true'] {
+      flex: 0 0 5.25rem;
+    }
+
+    .swatch[aria-pressed='true'] .label {
+      display: inline;
+    }
+  }
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+
+  .swatch {
+    display: flex;
+    align-items: flex-end;
+    height: 4.5rem;
+    padding: 0 0 0.5rem 0.6rem;
+    font-size: 1rem;
+  }
+}

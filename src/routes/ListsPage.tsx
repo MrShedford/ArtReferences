@@ -4,6 +4,7 @@ import { listsRoute } from '../router'
 import { useSession } from '../hooks/useSession'
 import { useCreateList, useDeleteList, useListItems, useLists, useRenameList } from '../hooks/useLists'
 import { UserApiError } from '../lib/userApi'
+import { AppNav } from '../components/AppNav/AppNav'
 import { MasonryWall } from '../components/MasonryWall/MasonryWall'
 import { Lightbox } from '../components/Lightbox/Lightbox'
 import { GoogleSignInButton } from '../components/GoogleSignInButton/GoogleSignInButton'
@@ -41,18 +42,26 @@ export function ListsPage() {
   const activeList = lists.find((list) => list.id === activeListId) ?? null
 
   if (isSessionPending) {
-    return <p className={styles.message}>Loading...</p>
+    return (
+      <>
+        <AppNav />
+        <p className={styles.message}>Loading…</p>
+      </>
+    )
   }
 
   if (!isSignedIn || !user) {
     return (
-      <div className={styles.signedOut}>
-        <h1 className={styles.signedOutHeading}>Your lists</h1>
-        <p className={styles.message}>
-          Sign in to save artworks from the wall into lists you can come back to.
-        </p>
-        <GoogleSignInButton />
-      </div>
+      <>
+        <AppNav />
+        <div className={styles.signedOut}>
+          <h1 className={styles.signedOutHeading}>Your lists</h1>
+          <p className={styles.message}>
+            Sign in to save artworks from the wall into lists you can come back to.
+          </p>
+          <GoogleSignInButton />
+        </div>
+      </>
     )
   }
 
@@ -106,9 +115,11 @@ export function ListsPage() {
 
   return (
     <>
+      <AppNav />
       <header className={styles.header}>
+        <h1 className={styles.heading}>Lists</h1>
         <div className={styles.listRow} role="group" aria-label="Your lists">
-          {areListsPending && <span className={styles.muted}>Loading lists...</span>}
+          {areListsPending && <span className={styles.muted}>Loading lists…</span>}
           {lists.map((list) => (
             <button
               key={list.id}
@@ -141,7 +152,7 @@ export function ListsPage() {
             className={styles.newListButton}
             disabled={newListName.trim().length === 0 || createList.isPending}
           >
-            {createList.isPending ? 'Creating...' : 'Create list'}
+            {createList.isPending ? 'Creating…' : 'Create list'}
           </button>
 
           {activeList && (
@@ -171,7 +182,7 @@ export function ListsPage() {
 
       <main>
         {activeListId !== null && areItemsPending && (
-          <p className={styles.message}>Loading saved artworks...</p>
+          <p className={styles.message}>Loading saved artworks…</p>
         )}
         {activeListId !== null && !areItemsPending && artworks.length === 0 && (
           <p className={styles.message}>

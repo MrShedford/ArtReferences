@@ -1,6 +1,7 @@
 import { useCallback } from 'react'
 import type { ArtTypeId } from '../../lib/artTypes'
 import { ART_TYPES } from '../../lib/artTypes'
+import { ChevronDownIcon } from '../icons/Icons'
 import { useDismissable } from '../../hooks/useDismissable'
 import styles from './TypeFilter.module.scss'
 
@@ -37,7 +38,8 @@ export function TypeFilter({ value, onChange, open, onOpenChange }: TypeFilterPr
         aria-haspopup="true"
         aria-expanded={open}
       >
-        Type: {activeLabel} <span className={styles.arrow}>{open ? '▲' : '▼'}</span>
+        {activeLabel}
+        <ChevronDownIcon className={styles.arrow} />
       </button>
 
       {open && (

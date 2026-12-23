@@ -3,6 +3,7 @@ import { defineConfig, loadEnv, type Connect, type Plugin, type ViteDevServer } 
 import react from '@vitejs/plugin-react'
 import { GET as configGET } from './api/config.ts'
 import { GET as museumGET } from './api/museum.ts'
+import { GET as thumbGET } from './api/thumb.ts'
 import * as userApi from './api/user/[...path].ts'
 
 type WebHandler = (request: Request) => Response | Promise<Response>
@@ -27,6 +28,7 @@ function museumApiDevServer(): Plugin {
       // config's GET takes no argument; adapt it to the common shape.
       mount(server, '/api/config', { GET: () => configGET() })
       mount(server, '/api/museum', { GET: museumGET })
+      mount(server, '/api/thumb', { GET: thumbGET })
       // Connect matches mounts by PREFIX, so this one also serves
       // /api/user/lists/3/items — which is what the catch-all function wants.
       mount(server, '/api/user', userApi)

@@ -1,6 +1,7 @@
 import { useCallback } from 'react'
 import type { SourceId } from '../../types/artwork'
 import { allSources, isSourceAvailable } from '../../sources'
+import { ChevronDownIcon } from '../icons/Icons'
 import { useDismissable } from '../../hooks/useDismissable'
 import styles from './SourceFilter.module.scss'
 
@@ -30,6 +31,9 @@ export function SourceFilter({
   const availableSources = allSources.filter((source) =>
     isSourceAvailable(source, configuredSourceIds),
   )
+  // Counted over what's available, not over enabledSourceIds: "all" includes
+  // key-gated museums this deployment can't serve, which aren't in the menu.
+  const enabledCount = availableSources.filter((s) => enabledSourceIds.has(s.id)).length
 
   return (
     <div className={styles.dropdown} ref={dropdownRef}>
@@ -40,8 +44,8 @@ export function SourceFilter({
         aria-haspopup="true"
         aria-expanded={open}
       >
-        Sources ({enabledSourceIds.size}){' '}
-        <span className={styles.arrow}>{open ? '▲' : '▼'}</span>
+        {museumsLabel(enabledCount, availableSources.length)}
+        <ChevronDownIcon className={styles.arrow} />
       </button>
 
       {open && (
@@ -60,4 +64,10 @@ export function SourceFilter({
       )}
     </div>
   )
+}
+
+function museumsLabel(enabled: number, available: number): string {
+  if (enabled === 0) return 'No museums'
+  if (enabled === available) return `All ${available} museums`
+  return enabled === 1 ? '1 museum' : `${enabled} museums`
 }

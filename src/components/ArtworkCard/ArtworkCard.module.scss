@@ -1,28 +1,19 @@
 @use '../../styles/variables' as v;
 @use '../../styles/mixins' as m;
 
+// --mat and --ink are set inline from the artwork's own palette.
 .card {
   position: relative;
-  // No overflow: hidden here. It used to live on this element to clip the
-  // image's corners, but it would also clip the save menu, which has to escape
-  // the card's box. It moved down to .openButton, which is what actually
-  // wraps the image.
-}
+  // Swatches sizes itself to the card, which isn't a function of the viewport:
+  // two columns on a phone and five on a desktop are both narrow.
+  container: card / inline-size;
 
-.openButton {
-  display: block;
-  width: 100%;
-  background: v.$color-bg-elevated;
-  border: none;
-  border-radius: v.$radius-md;
-  overflow: hidden;
-  cursor: pointer;
-  padding: 0;
-  @include m.focus-ring;
-}
+  background: var(--mat);
+  color: var(--ink);
 
-.card:hover .overlay {
-  opacity: 1;
+  @media (prefers-reduced-motion: no-preference) {
+    transition: background-color 0.25s ease;
+  }
 }
 
 // While a menu is open this card has to paint over its later siblings, which
@@ -31,29 +22,21 @@
   z-index: 10;
 }
 
-.actions {
-  position: absolute;
-  top: v.$space-sm;
-  right: v.$space-sm;
+.openButton {
+  display: block;
+  width: 100%;
+  padding: 0.75rem 0.75rem 0;
 
-  // Hover-reveal is a pointer-device affordance. Revealed also by keyboard
-  // focus, by an open menu, and by being saved — so a saved card always
-  // advertises that it is.
-  opacity: 0;
-  transition: opacity 0.15s ease;
+  background: none;
+  border: none;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+  @include m.mat-focus-ring;
 
-  // No hover on touch, and the .overlay never appears there either, so the
-  // control has to be permanently visible or it's unreachable.
-  @media (hover: none) {
-    opacity: 1;
+  @include m.respond-to(md) {
+    padding: 1.125rem 1.125rem 0;
   }
-}
-
-.card:hover .actions,
-.card:focus-within .actions,
-.actions:has([data-open='true']),
-.actions:has([data-saved='true']) {
-  opacity: 1;
 }
 
 // aspect-ratio is set inline per card, so the box's height is known before the
@@ -77,40 +60,31 @@
   width: 100%;
   height: 100%;
   object-fit: cover;
-  border-radius: v.$radius-md;
 }
 
-.overlay {
-  position: absolute;
-  inset: 0;
-  display: flex;
-  flex-direction: column;
-  justify-content: flex-end;
-  padding: v.$space-md;
-  background: linear-gradient(to top, rgba(0, 0, 0, 0.85) 0%, rgba(0, 0, 0, 0) 55%);
-  opacity: 0;
-  transition: opacity 0.15s ease;
-  text-align: left;
+.caption {
+  display: block;
+  padding: 0.625rem 0 0.875rem;
+  font-size: 1rem;
+  line-height: 1.2;
 }
 
+// Some records carry a paragraph for a title. The Lightbox has it in full.
+.artist,
 .title {
-  margin: 0;
-  font-size: 0.9rem;
-  font-weight: 600;
-  color: v.$color-text;
-  line-height: 1.3;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  overflow: hidden;
+  overflow-wrap: anywhere;
 }
 
 .artist {
-  margin: v.$space-xs 0 0;
-  font-size: 0.8rem;
-  color: v.$color-text-muted;
+  font-weight: 700;
 }
 
-.source {
-  margin: v.$space-xs 0 0;
-  font-size: 0.7rem;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
-  color: v.$color-accent;
+// SaveButton renders nothing when signed out, and then this takes no space.
+.actions {
+  display: flex;
+  justify-content: flex-end;
 }

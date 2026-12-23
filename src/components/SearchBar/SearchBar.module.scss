@@ -1,45 +1,30 @@
 @use '../../styles/variables' as v;
 @use '../../styles/mixins' as m;
 
-.searchBar {
-  display: flex;
-  align-items: center;
-  gap: v.$space-sm;
-  background: v.$color-bg-elevated;
-  border: 1px solid v.$color-border;
-  border-radius: v.$radius-md;
-  padding: v.$space-sm v.$space-md;
-  width: 100%;
-  max-width: 40rem;
-
-  &:focus-within {
-    border-color: v.$color-accent;
-  }
-}
-
-.icon {
-  width: 1.1rem;
-  height: 1.1rem;
-  color: v.$color-text-muted;
-  flex-shrink: 0;
-}
-
 .input {
-  background: none;
-  border: none;
-  color: v.$color-text;
-  font-size: 1rem;
-  width: 100%;
+  // Its own row on a phone, the slack in the bar on desktop.
+  flex: 1 1 100%;
+  min-width: 0;
+  height: 3rem;
+  padding: 0 v.$space-md;
 
-  &:focus {
-    outline: none;
-  }
+  background: v.$color-field;
+  border: none;
+  border-radius: 0;
+  appearance: none;
+
+  color: v.$color-text;
+  font-family: inherit;
+  // Below 16px iOS zooms the page on focus.
+  font-size: 1rem;
+  @include m.focus-ring;
 
   &::placeholder {
     color: v.$color-text-muted;
+    opacity: 1;
   }
 
-  &::-webkit-search-cancel-button {
-    filter: invert(0.6);
+  @include m.respond-to(md) {
+    flex: 1 1 0;
   }
 }

@@ -1,8 +1,11 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import type { Artwork } from '../../types/artwork'
 import { getAspectRatio, rememberAspectRatio } from '../../lib/aspectRatios'
 import { preloadImage } from '../../lib/imagePreload'
+import { readPalette, rememberCorsRefusal, shouldRequestCors } from '../../lib/readPalette'
+import { hasPalette, setPalette, usePalette } from '../../hooks/usePalette'
 import { SaveButton } from '../SaveButton/SaveButton'
+import { Swatches } from '../Swatches/Swatches'
 import styles from './ArtworkCard.module.scss'
 
 interface ArtworkCardProps {
@@ -23,10 +26,30 @@ export function ArtworkCard({ artwork, onOpen }: ArtworkCardProps) {
   // Previously this was left undefined, so the card was 0px tall until load.
   const [ratio, setRatio] = useState<number>(() => getAspectRatio(artwork))
 
+  const { colors, selected, mat, ink, select } = usePalette(artwork.uid)
+
+  // Asking for CORS is what lets the loaded image be sampled for its colours,
+  // but a server that doesn't support it fails the whole request — so on error
+  // drop the ask and load the picture the ordinary way.
+  const [cors, setCors] = useState(() => shouldRequestCors(artwork.thumbUrl))
+  const corsFailed = useRef(false)
+
   const handleLoad = (event: React.SyntheticEvent<HTMLImageElement>) => {
-    const { naturalWidth, naturalHeight } = event.currentTarget
-    const actual = rememberAspectRatio(artwork.uid, naturalWidth, naturalHeight)
+    const img = event.currentTarget
+    const actual = rememberAspectRatio(artwork.uid, img.naturalWidth, img.naturalHeight)
     if (actual !== undefined) setRatio(actual)
+
+    if (corsFailed.current) rememberCorsRefusal(artwork.thumbUrl)
+    if (hasPalette(artwork.uid)) return
+    void readPalette(img, artwork.thumbUrl).then((found) => {
+      if (found.length > 0) setPalette(artwork.uid, found)
+    })
+  }
+
+  const handleError = () => {
+    if (!cors) return
+    corsFailed.current = true
+    setCors(false)
   }
 
   // The Lightbox loads a larger variant than this card does, so opening is
@@ -52,7 +75,10 @@ export function ArtworkCard({ artwork, onOpen }: ArtworkCardProps) {
   // to go. Making it a sibling also means its clicks never reach the open
   // handler, so nothing here needs stopPropagation.
   return (
-    <article className={styles.card}>
+    <article
+      className={styles.card}
+      style={{ '--mat': mat, '--ink': ink } as CSSProperties}
+    >
       <button
         type="button"
         className={styles.openButton}
@@ -76,24 +102,35 @@ export function ArtworkCard({ artwork, onOpen }: ArtworkCardProps) {
           }}
         >
           <img
+            // Remounted rather than updated, so the retry is a clean request.
+            key={cors ? 'cors' : 'plain'}
+            crossOrigin={cors ? 'anonymous' : undefined}
             src={artwork.thumbUrl}
             alt={artwork.alt || artwork.title}
             loading="lazy"
             decoding="async"
             className={styles.image}
             onLoad={handleLoad}
+            onError={handleError}
           />
         </div>
-        <div className={styles.overlay}>
-          <p className={styles.title}>{artwork.title}</p>
-          {artwork.artist && <p className={styles.artist}>{artwork.artist}</p>}
-          <p className={styles.source}>{artwork.sourceLabel}</p>
-        </div>
+        <span className={styles.caption}>
+          {artwork.artist && <span className={styles.artist}>{artwork.artist}</span>}
+          <span className={styles.title}>{artwork.title}</span>
+        </span>
       </button>
 
       <div className={styles.actions}>
         <SaveButton artwork={artwork} />
       </div>
+
+      <Swatches
+        variant="strip"
+        colors={colors}
+        selected={selected}
+        onSelect={select}
+        title={artwork.title}
+      />
     </article>
   )
 }

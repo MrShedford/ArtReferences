@@ -20,6 +20,17 @@
 }
 
 /**
+ * For controls sitting on an artwork's own colour, where the usual black ring
+ * would vanish on half of them. --ink is set per artwork; see usePalette.
+ */
+@mixin mat-focus-ring {
+  &:focus-visible {
+    outline: 3px solid var(--ink);
+    outline-offset: -3px;
+  }
+}
+
+/**
  * Off-screen for sighted users, still read by screen readers. Not `display:
  * none` and not `visibility: hidden` — both of those take the element out of
  * the accessibility tree, which is the opposite of the point.
@@ -59,7 +70,7 @@
   .spinner {
     width: 2rem;
     height: 2rem;
-    border: 3px solid rgb(242 242 242 / 25%);
+    border: 3px solid v.$color-border;
     border-top-color: v.$color-accent;
     border-radius: 50%;
     animation: spin 1s linear infinite;
@@ -78,106 +89,32 @@
 }
 
 /**
- * Shared chrome for the app nav's tappable slots — AppNav's Home/Lists links
- * and AccountMenu's avatar trigger. They sit in the same rail with nothing
- * between them, so any drift is immediately visible; same reasoning as
- * dropdown-chrome below.
- *
- * Emits .navItem / .navLabel. The label is a plain caption under the icon on
- * the mobile tab bar and a hover/focus tooltip beside the desktop rail — one
- * element, because a touch device never fires hover and a caption there is
- * more useful than a tooltip that can't be triggered.
+ * Text links in the header — Lists and Sign in, from AppNav and AccountMenu.
+ * They sit side by side, so any drift between them is immediately visible.
  */
-@mixin nav-item-chrome {
-  .navItem {
-    position: relative;
+@mixin nav-link {
+  display: inline-flex;
+  align-items: center;
+  // The 44px touch target minimum.
+  height: 2.75rem;
+  padding: 0;
 
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    gap: 2px;
+  background: none;
+  border: none;
 
-    // Comfortably past the 44px touch target minimum on the tab bar.
-    min-width: 3rem;
-    min-height: 3rem;
-    padding: 0;
+  color: v.$color-text;
+  font-size: 1rem;
+  text-decoration: none;
+  text-underline-offset: 0.3em;
+  text-decoration-thickness: 2px;
+  cursor: pointer;
 
-    background: none;
-    border: none;
-    border-radius: v.$radius-md;
-
-    color: v.$color-text-muted;
-    text-decoration: none;
-    cursor: pointer;
-
-    transition:
-      color 0.15s ease,
-      background 0.15s ease;
-
-    &:hover {
-      color: v.$color-text;
-      background: rgb(255 255 255 / 6%);
-    }
-
-    // TanStack Router stamps this on the link matching the current route.
-    &[data-active='true'] {
-      color: v.$color-accent;
-    }
-
-    @include focus-ring;
-
-    svg {
-      width: 1.35rem;
-      height: 1.35rem;
-      flex-shrink: 0;
-    }
+  &:hover,
+  &[data-active='true'] {
+    text-decoration-line: underline;
   }
 
-  .navLabel {
-    font-size: 0.65rem;
-    line-height: 1;
-    letter-spacing: 0.01em;
-  }
-
-  @include respond-to(md) {
-    .navItem {
-      // The rail is only as wide as the icon, so the label stops being part of
-      // the layout and becomes a tooltip flying out to the right.
-      gap: 0;
-    }
-
-    .navLabel {
-      position: absolute;
-      top: 50%;
-      left: calc(100% + #{v.$space-xs});
-      transform: translateY(-50%);
-
-      padding: v.$space-xs v.$space-sm;
-
-      background: v.$color-bg-elevated;
-      border: 1px solid v.$color-border;
-      border-radius: v.$radius-sm;
-      box-shadow: 0 8px 24px rgb(0 0 0 / 50%);
-
-      color: v.$color-text;
-      font-size: 0.8rem;
-      white-space: nowrap;
-
-      opacity: 0;
-      // Never let the tooltip eat the pointer — it overhangs the content column.
-      pointer-events: none;
-
-      @media (prefers-reduced-motion: no-preference) {
-        transition: opacity 0.15s ease;
-      }
-    }
-
-    .navItem:hover .navLabel,
-    .navItem:focus-visible .navLabel {
-      opacity: 1;
-    }
-  }
+  @include focus-ring;
 }
 
 /**
@@ -195,74 +132,50 @@
   }
 
   .trigger {
-    display: flex;
-    align-items: center;
-    gap: v.$space-sm;
-
-    padding: 0.65rem 1rem;
-
-    border: 1px solid v.$color-border;
-    border-radius: 8px;
-
-    background: v.$color-bg-elevated;
-    color: v.$color-text;
-
-    cursor: pointer;
-    font-size: 0.95rem;
-    font-weight: 500;
-
-    transition:
-      background 0.15s ease,
-      border-color 0.15s ease;
-
-    &:hover {
-      border-color: v.$color-text-muted;
-    }
-
-    @include focus-ring;
+    @include nav-link;
+    gap: v.$space-xs;
+    white-space: nowrap;
   }
 
   .arrow {
-    font-size: 0.75rem;
-    color: v.$color-text-muted;
+    width: 1rem;
+    height: 1rem;
   }
 
   .menu {
     position: absolute;
-    top: calc(100% + #{v.$space-sm});
+    top: 100%;
     left: 0;
 
     min-width: 220px;
+    max-height: 70vh;
+    overflow-y: auto;
 
     padding: v.$space-sm;
 
     background: v.$color-bg-elevated;
-    border: 1px solid v.$color-border;
-    border-radius: v.$radius-md;
-
-    box-shadow: 0 10px 25px rgb(0 0 0 / 45%);
-    z-index: 1000;
+    box-shadow: v.$shadow-menu;
+    z-index: 1;
   }
 
   .option {
     display: flex;
     align-items: center;
     gap: 0.65rem;
-    color: v.$color-text;
-
-    padding: v.$space-sm;
-    border-radius: v.$radius-sm;
+    min-height: 2.75rem;
+    padding: 0 v.$space-sm;
 
     cursor: pointer;
     user-select: none;
 
-    transition: background 0.15s ease;
-
     &:hover {
-      background: rgb(255 255 255 / 6%);
+      background: v.$color-hover;
     }
 
     input {
+      width: 1.1rem;
+      height: 1.1rem;
+      margin: 0;
       cursor: pointer;
       accent-color: v.$color-accent;
     }

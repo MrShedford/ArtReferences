@@ -1,6 +1,9 @@
 import { useCallback, useEffect, useRef, useState, type CSSProperties } from 'react'
 import type { Artwork } from '../../types/artwork'
 import { getAspectRatio } from '../../lib/aspectRatios'
+import { usePalette } from '../../hooks/usePalette'
+import { SaveButton } from '../SaveButton/SaveButton'
+import { Swatches } from '../Swatches/Swatches'
 import styles from './Lightbox.module.scss'
 
 interface LightboxProps {
@@ -10,6 +13,11 @@ interface LightboxProps {
 
 export function Lightbox({ artwork, onClose }: LightboxProps) {
   const closeButtonRef = useRef<HTMLButtonElement | null>(null)
+  const dialogRef = useRef<HTMLDivElement | null>(null)
+
+  // The same entry the card uses, so it opens on whichever colour the card was
+  // showing and a change made here is still there when you close it.
+  const { colors, selected, mat, ink, select } = usePalette(artwork.uid)
 
   // The wall's thumbnail is a guaranteed cache hit — the user was just looking
   // at it — but fullUrl is a *different* URL for 9 of 10 sources, so it always
@@ -42,7 +50,11 @@ export function Lightbox({ artwork, onClose }: LightboxProps) {
     closeButtonRef.current?.focus()
 
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose()
+      if (e.key !== 'Escape') return
+      // The save menu closes itself on Escape. Both listeners sit on document
+      // and this one is attached first, so it has to stand aside.
+      if (dialogRef.current?.querySelector('[data-open="true"]')) return
+      onClose()
     }
     document.addEventListener('keydown', onKeyDown)
     document.body.style.overflow = 'hidden'
@@ -53,91 +65,104 @@ export function Lightbox({ artwork, onClose }: LightboxProps) {
   }, [onClose])
 
   return (
-    <div className={styles.backdrop} onClick={onClose} role="presentation">
-      <div
-        className={styles.dialog}
-        role="dialog"
-        aria-modal="true"
-        aria-label={artwork.title}
-        onClick={(e) => e.stopPropagation()}
-      >
-        <button
-          ref={closeButtonRef}
-          type="button"
-          className={styles.closeButton}
-          onClick={onClose}
-          aria-label="Close"
-        >
-          &#x2715;
-        </button>
+    <div
+      ref={dialogRef}
+      className={styles.dialog}
+      role="dialog"
+      aria-modal="true"
+      aria-label={artwork.title}
+      style={{ '--mat': mat, '--ink': ink, '--artwork-ratio': ratio } as CSSProperties}
+      // Anywhere on the bare mat closes it, the way the backdrop used to.
+      onClick={(e) => {
+        if (e.target === e.currentTarget) onClose()
+      }}
+    >
+      <div className={styles.frame}>
+        <img
+          className={styles.thumb}
+          src={artwork.thumbUrl}
+          alt={thumbIsPrimary ? artwork.alt || artwork.title : ''}
+          aria-hidden={thumbIsPrimary ? undefined : true}
+          data-placeholder={showingPlaceholder}
+        />
+        {fullSrc && fullStatus !== 'failed' && (
+          <img
+            className={styles.full}
+            src={fullSrc}
+            alt={artwork.alt || artwork.title}
+            data-loaded={fullStatus === 'loaded'}
+            ref={markIfComplete}
+            onLoad={() => setFullStatus('loaded')}
+            onError={() => setFullStatus('failed')}
+          />
+        )}
+      </div>
 
-        <div className={styles.imageColumn}>
-          <div className={styles.frame} style={{ '--artwork-ratio': ratio } as CSSProperties}>
-            <img
-              className={styles.thumb}
-              src={artwork.thumbUrl}
-              alt={thumbIsPrimary ? artwork.alt || artwork.title : ''}
-              aria-hidden={thumbIsPrimary ? undefined : true}
-              data-placeholder={showingPlaceholder}
-            />
-            {fullSrc && fullStatus !== 'failed' && (
-              <img
-                className={styles.full}
-                src={fullSrc}
-                alt={artwork.alt || artwork.title}
-                data-loaded={fullStatus === 'loaded'}
-                ref={markIfComplete}
-                onLoad={() => setFullStatus('loaded')}
-                onError={() => setFullStatus('failed')}
-              />
-            )}
-          </div>
+      <div className={styles.info}>
+        <h2 className={styles.title}>{artwork.title}</h2>
+        {artwork.artist && <p className={styles.artist}>{artwork.artist}</p>}
+
+        <div className={styles.actions}>
+          <SaveButton artwork={artwork} labelled />
+          <button
+            ref={closeButtonRef}
+            type="button"
+            className={styles.closeButton}
+            onClick={onClose}
+          >
+            Back to wall
+          </button>
         </div>
 
-        <div className={styles.infoColumn}>
-          <h2 className={styles.title}>{artwork.title}</h2>
-          {artwork.artist && <p className={styles.artist}>{artwork.artist}</p>}
+        {colors.length > 0 && (
+          <Swatches
+            variant="grid"
+            colors={colors}
+            selected={selected}
+            onSelect={select}
+            title={artwork.title}
+          />
+        )}
 
-          <dl className={styles.meta}>
-            {artwork.date && (
-              <>
-                <dt>Date</dt>
-                <dd>{artwork.date}</dd>
-              </>
-            )}
-            {artwork.medium && (
-              <>
-                <dt>Medium</dt>
-                <dd>{artwork.medium}</dd>
-              </>
-            )}
-            {artwork.department && (
-              <>
-                <dt>Department</dt>
-                <dd>{artwork.department}</dd>
-              </>
-            )}
-            {artwork.creditLine && (
-              <>
-                <dt>Credit</dt>
-                <dd>{artwork.creditLine}</dd>
-              </>
-            )}
-            <dt>Source</dt>
-            <dd>{artwork.sourceLabel}</dd>
-          </dl>
-
-          {artwork.objectUrl && (
-            <a
-              href={artwork.objectUrl}
-              target="_blank"
-              rel="noreferrer"
-              className={styles.link}
-            >
-              View at {artwork.sourceLabel} &#x2197;
-            </a>
+        <dl className={styles.meta}>
+          {artwork.date && (
+            <>
+              <dt>Date</dt>
+              <dd>{artwork.date}</dd>
+            </>
           )}
-        </div>
+          {artwork.medium && (
+            <>
+              <dt>Medium</dt>
+              <dd>{artwork.medium}</dd>
+            </>
+          )}
+          {artwork.department && (
+            <>
+              <dt>Department</dt>
+              <dd>{artwork.department}</dd>
+            </>
+          )}
+          {artwork.creditLine && (
+            <>
+              <dt>Credit</dt>
+              <dd>{artwork.creditLine}</dd>
+            </>
+          )}
+          <dt>Source</dt>
+          <dd>{artwork.sourceLabel}</dd>
+        </dl>
+
+        {artwork.objectUrl && (
+          <a
+            href={artwork.objectUrl}
+            target="_blank"
+            rel="noreferrer"
+            className={styles.link}
+          >
+            View at {artwork.sourceLabel}
+          </a>
+        )}
       </div>
     </div>
   )

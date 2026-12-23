@@ -38,12 +38,11 @@ export function GoogleSignInButton() {
         // clearing first the second pass stacks a second button on the first.
         container.replaceChildren()
         api.renderButton(container, {
-          // The button is a cross-origin iframe and cannot be CSS-styled;
-          // filled_black is the only variant that reads correctly against
-          // $color-bg-elevated.
+          // The button is a cross-origin iframe and cannot be CSS-styled, so
+          // this picks the variant closest to the app's own black buttons.
           theme: 'filled_black',
           size: 'medium',
-          shape: 'pill',
+          shape: 'rectangular',
           text: 'signin_with',
           logo_alignment: 'left',
         })

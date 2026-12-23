@@ -1,5 +1,3 @@
-@use '../../styles/variables' as v;
-
 // Fixed flex columns, filled by distributeIntoColumns() rather than by the
 // browser. CSS `column-count` was the original approach, but balanced multicol
 // re-fragments every child whenever one changes height or items are appended,
@@ -7,19 +5,18 @@
 // stack: appending touches only its bottom, and a card resizing only moves the
 // cards below it in that one column. Nothing is measured, so nothing thrashes.
 //
+// No gaps: each card brings its own coloured mat, and they sit edge to edge.
+//
 // Column count lives in src/hooks/useColumnCount.ts and must stay in step with
 // the $bp-* breakpoints in styles/_variables.scss.
 .wall {
   display: flex;
   align-items: flex-start;
-  gap: v.$space-md;
-  padding: v.$space-md;
 }
 
 .column {
   display: flex;
   flex-direction: column;
-  gap: v.$space-md;
   // Equal share of the row regardless of content, and min-width:0 stops a wide
   // card from forcing its column past that share.
   flex: 1 1 0;

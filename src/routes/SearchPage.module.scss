@@ -1,25 +1,14 @@
 @use '../styles/variables' as v;
 @use '../styles/mixins' as m;
 
-.header {
-  display: flex;
-  flex-direction: column;
-  gap: v.$space-md;
-  padding: v.$space-md;
-  border-bottom: 1px solid v.$color-border;
-}
-
 .srOnly {
   @include m.visually-hidden;
 }
 
-// The header stacks its children, so the two filter dropdowns need their own
-// row to sit side by side. Wraps rather than squashes on narrow screens.
 .filters {
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
-  gap: v.$space-sm;
+  gap: v.$space-lg;
 }
 
 // .loading / .spinner / .loadingLabel — shared with /profile, which shows the

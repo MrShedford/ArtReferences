@@ -7,7 +7,7 @@ import { useSyncExternalStore } from 'react'
  * Ordered widest-first so the first match wins.
  */
 const BREAKPOINTS: readonly { minWidth: number; columns: number }[] = [
-  { minWidth: 1500, columns: 5 },
+  { minWidth: 1300, columns: 5 },
   { minWidth: 1100, columns: 4 },
   { minWidth: 768, columns: 3 },
   { minWidth: 0, columns: 2 },

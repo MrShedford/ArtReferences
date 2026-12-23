@@ -214,7 +214,10 @@ export function useArtworkSearch(
     artworks,
     sourceStatuses,
     activeSources,
-    isLoading: infiniteQuery.isLoading,
+    // React Query's isLoading is false while a query is *disabled*, and ours is
+    // disabled until /api/config settles — so without the second half the page
+    // reads as "finished, found nothing" and flashes the no-results message.
+    isLoading: infiniteQuery.isLoading || isConfigPending,
     isFetchingNextPage: infiniteQuery.isFetchingNextPage,
     hasNextPage: infiniteQuery.hasNextPage,
     fetchNextPage: infiniteQuery.fetchNextPage,

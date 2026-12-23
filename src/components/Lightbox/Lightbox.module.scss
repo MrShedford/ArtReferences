@@ -1,84 +1,55 @@
 @use '../../styles/variables' as v;
 @use '../../styles/mixins' as m;
 
-.backdrop {
+// Fills the screen with the colour the artwork is laid on. --mat, --ink and
+// --artwork-ratio are set inline.
+.dialog {
   position: fixed;
   inset: 0;
-  background: rgba(0, 0, 0, 0.8);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: v.$space-lg;
   z-index: 100;
-}
+  overflow-y: auto;
 
-.dialog {
-  position: relative;
-  background: v.$color-bg-elevated;
-  border-radius: v.$radius-md;
-  max-width: 70rem;
-  width: 100%;
-  max-height: 90vh;
-  overflow: auto;
   display: flex;
   flex-direction: column;
+  align-items: center;
+  gap: v.$space-lg;
+  padding: v.$space-md;
+
+  background: var(--mat);
+  color: var(--ink);
+
+  @media (prefers-reduced-motion: no-preference) {
+    transition: background-color 0.25s ease;
+  }
 
   @include m.respond-to(md) {
     flex-direction: row;
+    // `safe`: a tall info column in a short window must overflow downwards,
+    // where it can be scrolled to, not off the top.
+    align-items: safe center;
+    justify-content: safe center;
+    gap: 3.5rem;
+    padding: v.$space-lg;
   }
-}
-
-.closeButton {
-  position: absolute;
-  top: v.$space-sm;
-  right: v.$space-sm;
-  background: rgba(0, 0, 0, 0.5);
-  border: none;
-  color: v.$color-text;
-  width: 2.25rem;
-  height: 2.25rem;
-  border-radius: 50%;
-  font-size: 1rem;
-  cursor: pointer;
-  z-index: 1;
-  @include m.focus-ring;
-
-  &:hover {
-    background: rgba(0, 0, 0, 0.75);
-  }
-}
-
-.imageColumn {
-  flex: 1 1 60%;
-  display: grid;
-  place-items: center;
-  background: #000;
-  min-width: 0;
 }
 
 // Sized entirely from CSS, so the dialog's geometry is final on the first
-// painted frame — nothing has to load for the layout to settle. Both the width
-// and the height cap are expressed in terms of the same ratio, so the box keeps
-// its exact shape whichever one ends up binding.
+// painted frame — nothing has to load for the layout to settle. The width and
+// height caps are expressed in terms of the same ratio, so the box keeps its
+// exact shape whichever one ends up binding.
 //
-// Below md the dialog stacks, so a tall image would push the title and artist
-// off-screen; the cap is tighter there.
-// The placeholder thumb is deliberately overscaled, and a transform still
-// counts toward an ancestor's scrollable overflow even though it never affects
-// layout. Without this clip it reached past .dialog's `overflow: auto` and
-// raised an inner scrollbar for exactly as long as the image was loading, which
-// then vanished — reflowing the dialog — the moment the full image arrived.
+// Below md the dialog stacks, so the cap is tighter there: the title and the
+// buttons should be on screen without scrolling.
 .frame {
   position: relative;
+  flex-shrink: 0;
+  // The placeholder thumb is blurred, and the blur bleeds past its box.
   overflow: hidden;
-  width: 100%;
+  width: min(100%, calc(62vh * var(--artwork-ratio)));
   aspect-ratio: var(--artwork-ratio);
-  max-height: 55vh;
-  max-width: calc(55vh * var(--artwork-ratio));
 
   @include m.respond-to(md) {
-    max-height: 80vh;
-    max-width: calc(80vh * var(--artwork-ratio));
+    width: min(62vw, calc(100vh - 3rem) * var(--artwork-ratio));
   }
 }
 
@@ -122,69 +93,96 @@
       transform 0.25s ease;
   }
 
-  .backdrop {
-    animation: lightbox-backdrop-in 0.15s ease both;
-  }
-
   .dialog {
-    animation: lightbox-dialog-in 0.18s ease-out both;
+    animation: lightbox-in 0.15s ease both;
   }
 }
 
-@keyframes lightbox-backdrop-in {
+@keyframes lightbox-in {
   from {
     opacity: 0;
   }
 }
 
-@keyframes lightbox-dialog-in {
-  from {
-    opacity: 0;
-    transform: scale(0.97);
-  }
-}
+.info {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: v.$space-lg;
+  width: 100%;
 
-.infoColumn {
-  flex: 1 1 40%;
-  padding: v.$space-lg;
-  overflow-y: auto;
+  @include m.respond-to(md) {
+    flex: 0 1 20rem;
+    min-width: 15rem;
+  }
 }
 
 .title {
-  margin: 0 0 v.$space-xs;
-  font-size: 1.4rem;
+  margin: 0;
+  font-size: 2.1rem;
+  line-height: 1.05;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+
+  // Museum titles run from one word to a full sentence.
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 6;
+  overflow: hidden;
 }
 
 .artist {
-  margin: 0 0 v.$space-md;
-  color: v.$color-text-muted;
+  margin: -1rem 0 0;
+  font-size: 1.15rem;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: v.$space-sm;
+}
+
+.closeButton {
+  height: 3rem;
+  padding: 0 1.25rem;
+  background: none;
+  border: 2px solid currentColor;
+  color: inherit;
   font-size: 1rem;
+  font-weight: 700;
+  cursor: pointer;
+
+  &:focus-visible {
+    outline: 3px solid var(--ink);
+    outline-offset: 2px;
+  }
 }
 
 .meta {
   display: grid;
   grid-template-columns: auto 1fr;
   gap: v.$space-xs v.$space-md;
-  margin: 0 0 v.$space-lg;
-  font-size: 0.9rem;
+  margin: 0;
 
   dt {
-    color: v.$color-text-muted;
+    font-weight: 700;
   }
 
   dd {
     margin: 0;
+    overflow-wrap: anywhere;
   }
 }
 
 .link {
-  display: inline-block;
-  color: v.$color-accent;
-  text-decoration: none;
-  font-weight: 600;
-  @include m.focus-ring;
+  align-self: flex-start;
+  color: inherit;
+  font-weight: 700;
+  text-underline-offset: 0.25em;
 
-  &:hover {
-    text-decoration: underline;
+  &:focus-visible {
+    outline: 3px solid var(--ink);
+    outline-offset: 2px;
   }
 }

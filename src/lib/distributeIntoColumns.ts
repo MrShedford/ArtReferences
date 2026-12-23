@@ -8,6 +8,13 @@ import type { Artwork } from '../types/artwork'
 export const DEFAULT_ASPECT_RATIO = 3 / 4
 
 /**
+ * Height of everything on a card that isn't the image — caption, save row,
+ * swatches, padding — in column widths. Without it a column of wide, short
+ * images looks shorter than it is and collects too many cards.
+ */
+const CARD_CHROME = 0.6
+
+/**
  * Split artworks into fixed columns, shortest-column-first.
  *
  * This replaces CSS `column-count`. Balanced multi-column re-fragments the
@@ -41,7 +48,7 @@ export function distributeIntoColumns(artworks: Artwork[], columnCount: number):
     }
 
     columns[shortest].push(artwork)
-    heights[shortest] += 1 / ratio
+    heights[shortest] += 1 / ratio + CARD_CHROME
   }
 
   return columns
